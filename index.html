@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<title>Kasa & Stok Takibi</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+body {
+    font-family: Arial;
+    background: #f1f2f6;
+    margin: 0;
+}
+header {
+    background: #2f3542;
+    color: white;
+    padding: 15px;
+    text-align: center;
+    font-size: 22px;
+}
+.container {
+    max-width: 900px;
+    margin: auto;
+    padding: 20px;
+}
+.card {
+    background: white;
+    padding: 20px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+}
+input, select, button {
+    width: 100%;
+    padding: 10px;
+    margin-top: 8px;
+}
+button {
+    background: #1e90ff;
+    color: white;
+    border: none;
+    cursor: pointer;
+}
+.btn-danger {
+    background: #d63031;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+}
+th, td {
+    border-bottom: 1px solid #ddd;
+    padding: 8px;
+    text-align: center;
+}
+.total {
+    font-size: 22px;
+    font-weight: bold;
+    color: green;
+    text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<header>🧾 Kasa & Stok Takibi</header>
+
+<div class="container">
+
+<!-- ÜRÜN EKLE -->
+<div class="card">
+<h3>Ürün Ekle</h3>
+<input id="urunAd" placeholder="Ürün adı">
+<input id="alis" type="number" placeholder="Alış fiyatı">
+<input id="satis" type="number" placeholder="Satış fiyatı">
+<input id="stok" type="number" placeholder="Stok adedi">
+<button onclick="urunEkle()">Ürünü Kaydet</button>
+</div>
+
+<!-- SATIŞ YAP -->
+<div class="card">
+<h3>Satış Yap</h3>
+<select id="urunSelect"></select>
+<input id="satAdet" type="number" placeholder="Satılan adet">
+<button onclick="satisYap()">Sat</button>
+</div>
+
+<!-- TABLO -->
+<div class="card">
+<h3>Ürünler</h3>
+<table>
+<thead>
+<tr>
+<th>Ürün</th>
+<th>Alış</th>
+<th>Satış</th>
+<th>Stok</th>
+<th>Kâr</th>
+<th>Sil</th>
+</tr>
+</thead>
+<tbody id="liste"></tbody>
+</table>
+</div>
+
+<div class="card">
+<p class="total">💰 Toplam Kâr: <span id="toplamKar">0</span> ₺</p>
+</div>
+
+</div>
+
+<script>
+let urunler = JSON.parse(localStorage.getItem("urunler")) || [];
+let toplamKar = Number(localStorage.getItem("toplamKar")) || 0;
+
+function ekranYukle() {
+    let liste = document.getElementById("liste");
+    let select = document.getElementById("urunSelect");
+
+    liste.innerHTML = "";
+    select.innerHTML = "<option value=''>Ürün Seç</option>";
+
+    urunler.forEach((u, index) => {
+        liste.innerHTML += `
+        <tr>
+            <td>${u.ad}</td>
+            <td>${u.alis} ₺</td>
+            <td>${u.satis} ₺</td>
+            <td>${u.stok}</td>
+            <td>${u.kar} ₺</td>
+            <td>
+                <button class="btn-danger" onclick="urunSil(${index})">Sil</button>
+            </td>
+        </tr>
+        `;
+        select.innerHTML += `<option value="${index}">${u.ad}</option>`;
+    });
+
+    document.getElementById("toplamKar").innerText = toplamKar;
+}
+
+function urunEkle() {
+    let ad = urunAd.value.trim();
+    let alisF = Number(alis.value);
+    let satisF = Number(satis.value);
+    let stokF = Number(stok.value);
+
+    if (!ad || !alisF || !satisF || !stokF) {
+        alert("Tüm alanları doldur");
+        return;
+    }
+
+    urunler.push({ ad, alis: alisF, satis: satisF, stok: stokF, kar: 0 });
+    localStorage.setItem("urunler", JSON.stringify(urunler));
+    ekranYukle();
+    document.querySelectorAll("input").forEach(i => i.value = "");
+}
+
+function satisYap() {
+    let index = urunSelect.value;
+    let adet = Number(satAdet.value);
+
+    if (index === "") {
+        alert("Ürün seç");
+        return;
+    }
+
+    let urun = urunler[index];
+
+    if (adet > urun.stok) {
+        alert("Yetersiz stok!");
+        return;
+    }
+
+    let kar = (urun.satis - urun.alis) * adet;
+    urun.stok -= adet;
+    urun.kar += kar;
+    toplamKar += kar;
+
+    localStorage.setItem("urunler", JSON.stringify(urunler));
+    localStorage.setItem("toplamKar", toplamKar);
+
+    ekranYukle();
+    satAdet.value = "";
+}
+
+function urunSil(index) {
+    if (!confirm("Bu ürünü silmek istiyor musun?")) return;
+
+    toplamKar -= urunler[index].kar;
+    urunler.splice(index, 1);
+
+    localStorage.setItem("urunler", JSON.stringify(urunler));
+    localStorage.setItem("toplamKar", toplamKar);
+
+    ekranYukle();
+}
+
+ekranYukle();
+</script>
+
+</body>
+</html>
